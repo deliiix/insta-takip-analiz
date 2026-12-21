@@ -6,7 +6,7 @@ const SETTINGS_KEY = "instatakip_settings_v1";
 
 export const DEFAULT_SETTINGS = {
   username: "",
-  syncMode: "demo", // 'demo' | 'endpoint' | 'manual'
+  syncMode: "manual", // 'manual' | 'endpoint' | 'demo'
   endpointUrl: "",
   intervalSeconds: 600, // 10 dakika
 };

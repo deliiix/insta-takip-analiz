@@ -246,7 +246,7 @@ async function runSync(isManualTrigger = false) {
         sourceLabel: isManualTrigger ? "Manuel Demo Ping" : "Otomatik 10dk Ping",
       });
     } else {
-      showToast("Manuel mod aktif: Yeni Instagram JSON/ZIP dosyanızı yükleyebilirsiniz.");
+      showToast("Gerçek verileriniz korunuyor. Güncel veriyi çekmek için Instagram sekmesindeki yer imine tıklayın veya yeni JSON/ZIP yükleyin.");
     }
     els.syncStatusText.textContent = `Son: ${formatDateTime(Date.now()).split(" ")[1] || "Güncel"}`;
   } catch (err) {
@@ -300,6 +300,8 @@ els.syncNowBtn.addEventListener("click", () => {
 });
 
 els.loadDemoBtn.addEventListener("click", () => {
+  settings = { ...settings, syncMode: "demo" };
+  saveSettings(settings);
   const demo = createInitialDemoData();
   updateSnapshotAndRender({ ...demo, sourceLabel: "Demo Başlangıç" });
   scheduler.reset();
@@ -338,6 +340,10 @@ async function handleFiles(fileList) {
     const parsed = await parseUploadedFiles(fileList);
     const followers = parsed.followers.length ? parsed.followers : appState.followers;
     const following = parsed.following.length ? parsed.following : appState.following;
+    if (settings.syncMode === "demo") {
+      settings = { ...settings, syncMode: "manual" };
+      saveSettings(settings);
+    }
     updateSnapshotAndRender({ followers, following, sourceLabel: "Dosya Yükleme" });
     scheduler.reset();
   } catch (err) {
@@ -477,6 +483,10 @@ window.addEventListener("message", (event) => {
   if (event.origin !== "https://www.instagram.com") return;
   if (event.data?.type === "INSTATAP_DATA" && event.data.payload) {
     const { followers = [], following = [] } = event.data.payload;
+    if (settings.syncMode === "demo") {
+      settings = { ...settings, syncMode: "manual" };
+      saveSettings(settings);
+    }
     updateSnapshotAndRender({ followers, following, sourceLabel: "Instagram Canlı Aktarım" });
     scheduler.reset();
     event.source?.postMessage({ type: "INSTATAP_ACK" }, event.origin);
