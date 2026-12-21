@@ -71,10 +71,14 @@
           id="bookmarkletLink"
           class="btn btn-primary"
           href="#"
-          title="Bu butonu tarayıcı yer imleri çubuğuna sürükleyin, ardından instagram.com açıkken tıklayın"
+          draggable="true"
+          title="Bu butonu tarayıcı yer imleri çubuğuna (Ctrl+Shift+B) sürükleyin"
         >
-          ⚡ InstaTakip'e Aktar (Yer İmine Sürükle)
+          ⚡ InstaTakip'e Aktar (Sürükle)
         </a>
+        <button class="btn btn-secondary" id="copyBookmarkletBtn" title="Sürükleyemiyorsanız kodu kopyalayıp yer imine yapıştırın">
+          📋 Kısayol Kodunu Kopyala
+        </button>
         <label class="btn btn-secondary file-label">
           📁 JSON / ZIP Yükle
           <input type="file" id="fileInput" accept=".json,.zip" multiple hidden />

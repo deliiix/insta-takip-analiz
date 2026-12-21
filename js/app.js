@@ -40,6 +40,7 @@ const els = {
   usernameInput: document.getElementById("usernameInput"),
   connectUsernameBtn: document.getElementById("connectUsernameBtn"),
   bookmarkletLink: document.getElementById("bookmarkletLink"),
+  copyBookmarkletBtn: document.getElementById("copyBookmarkletBtn"),
   fileInput: document.getElementById("fileInput"),
   loadDemoBtn: document.getElementById("loadDemoBtn"),
   clearDataBtn: document.getElementById("clearDataBtn"),
@@ -455,10 +456,20 @@ function buildBookmarkletHref() {
 }
 
 if (els.bookmarkletLink) {
-  els.bookmarkletLink.href = buildBookmarkletHref();
+  const bookmarkletHref = buildBookmarkletHref();
+  els.bookmarkletLink.href = bookmarkletHref;
   els.bookmarkletLink.addEventListener("click", (e) => {
     e.preventDefault();
-    showToast("Bu butonu tarayıcınızın Yer İmleri (Bookmarks) çubuğuna sürükleyin, ardından instagram.com açıkken tıklayın.");
+    showToast("Sürüklemek için önce Ctrl+Shift+B ile Yer İmleri Çubuğunu açın veya 'Kısayol Kodunu Kopyala' butonunu kullanın.");
+  });
+
+  els.copyBookmarkletBtn?.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(bookmarkletHref);
+      showToast("Kısayol kodu kopyalandı! Tarayıcıda yeni bir yer imi ekleyip URL kısmına yapıştırın.");
+    } catch {
+      window.prompt("Aşağıdaki kodu kopyalayıp yeni bir yer iminin URL kısmına yapıştırın:", bookmarkletHref);
+    }
   });
 }
 
