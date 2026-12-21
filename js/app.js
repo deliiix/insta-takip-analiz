@@ -39,6 +39,7 @@ const els = {
   activeUsernameBadge: document.getElementById("activeUsernameBadge"),
   usernameInput: document.getElementById("usernameInput"),
   connectUsernameBtn: document.getElementById("connectUsernameBtn"),
+  bookmarkletLink: document.getElementById("bookmarkletLink"),
   fileInput: document.getElementById("fileInput"),
   loadDemoBtn: document.getElementById("loadDemoBtn"),
   clearDataBtn: document.getElementById("clearDataBtn"),
@@ -412,5 +413,64 @@ els.settingsForm.addEventListener("submit", (e) => {
 });
 
 // Başlangıç
+function buildBookmarkletHref() {
+  const targetOrigin = window.location.origin;
+  const targetUrl = window.location.origin + window.location.pathname;
+  const code = `(async()=>{
+    if(!location.hostname.includes('instagram.com')){alert('Lütfen önce instagram.com sekmesini açıp giriş yapın, sonra bu yer imine tıklayın.');return;}
+    const m=document.cookie.match(/ds_user_id=(\\d+)/);
+    if(!m){alert('Instagram oturumu bulunamadı. Lütfen giriş yapın.');return;}
+    const uid=m[1];
+    const box=document.createElement('div');
+    box.style='position:fixed;top:16px;right:16px;z-index:999999;background:#131822;color:#fff;padding:14px 18px;border-radius:12px;font:600 14px sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.15)';
+    document.body.appendChild(box);
+    const hdr={'x-ig-app-id':'936619743392459'};
+    async function fetchAll(kind){
+      let list=[],maxId='',page=0;
+      while(true){
+        page++;
+        box.textContent='InstaTakip: '+kind+' çekiliyor ('+list.length+')...';
+        const u='/api/v1/friendships/'+uid+'/'+kind+'/?count=50'+(maxId?'&max_id='+encodeURIComponent(maxId):'');
+        const r=await fetch(u,{headers:hdr,credentials:'include'});
+        if(!r.ok)throw new Error('HTTP '+r.status);
+        const j=await r.json();
+        const users=(j.users||[]).map(x=>({username:x.username,href:'https://www.instagram.com/'+x.username,timestamp:null}));
+        list.push(...users);
+        if(!j.next_max_id)break;
+        maxId=j.next_max_id;
+        await new Promise(res=>setTimeout(res,350));
+      }
+      return list;
+    }
+    try{
+      const followers=await fetchAll('followers');
+      const following=await fetchAll('following');
+      box.textContent='InstaTakip açılıyor...';
+      const w=window.open('${targetUrl}','_blank');
+      const timer=setInterval(()=>{if(w)w.postMessage({type:'INSTATAP_DATA',payload:{followers,following}},'${targetOrigin}');},500);
+      window.addEventListener('message',function h(e){if(e.origin==='${targetOrigin}'&&e.data?.type==='INSTATAP_ACK'){clearInterval(timer);window.removeEventListener('message',h);box.textContent='Aktarım tamamlandı!';setTimeout(()=>box.remove(),2000);}});
+    }catch(err){box.remove();alert('Veri çekme hatası: '+err.message);}
+  })();`;
+  return "javascript:" + encodeURIComponent(code.replace(/\s+/g, " "));
+}
+
+if (els.bookmarkletLink) {
+  els.bookmarkletLink.href = buildBookmarkletHref();
+  els.bookmarkletLink.addEventListener("click", (e) => {
+    e.preventDefault();
+    showToast("Bu butonu tarayıcınızın Yer İmleri (Bookmarks) çubuğuna sürükleyin, ardından instagram.com açıkken tıklayın.");
+  });
+}
+
+window.addEventListener("message", (event) => {
+  if (event.origin !== "https://www.instagram.com") return;
+  if (event.data?.type === "INSTATAP_DATA" && event.data.payload) {
+    const { followers = [], following = [] } = event.data.payload;
+    updateSnapshotAndRender({ followers, following, sourceLabel: "Instagram Canlı Aktarım" });
+    scheduler.reset();
+    event.source?.postMessage({ type: "INSTATAP_ACK" }, event.origin);
+  }
+});
+
 render();
 scheduler.start();
