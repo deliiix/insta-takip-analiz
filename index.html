@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InstaTakip — Takipçi & Takipten Çıkanlar Analizi</title>
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Opsiyonel: ZIP dosyalarını doğrudan tarayıcıda açmak için JSZip (çevrimdışıysa JSON dosyaları doğrudan yüklenebilir) -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Üst Çubuk -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">IG</div>
+        <div>
+          <h1>InstaTakip</h1>
+          <p class="subtitle">Takipçi, Takipten Çıkanlar &amp; Karşılıklı Takip Analizi</p>
+        </div>
+      </div>
+
+      <div class="sync-controls">
+        <div class="sync-status-pill" id="syncStatusPill" title="Otomatik güncelleme durumu">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="syncStatusText">Bekleniyor</span>
+          <span class="countdown" id="countdownDisplay">10:00</span>
+        </div>
+
+        <button class="btn btn-ghost" id="toggleAutoSyncBtn" title="Otomatik 10 dk senkronizasyonu duraklat/başlat">
+          ⏸️ Duraklat
+        </button>
+        <button class="btn btn-primary" id="syncNowBtn">
+          🔄 Şimdi Güncelle
+        </button>
+        <button class="btn btn-ghost" id="openSettingsBtn" title="Veri Kaynağı &amp; 10 dk Ping Ayarları">
+          ⚙️ Ayarlar
+        </button>
+      </div>
+    </header>
+
+    <!-- Veri Yükleme / Kaynak Alanı -->
+    <section class="source-banner" id="dropZone">
+      <div class="source-info">
+        <h2>Veri Kaynağı</h2>
+        <p id="activeSourceDesc">
+          Instagram <strong>Verilerini İndir</strong> (<code>.zip</code> veya <code>followers_1.json</code> + <code>following.json</code>) dosyalarını buraya sürükleyin ya da demo ile hemen test edin.
+        </p>
+      </div>
+      <div class="source-actions">
+        <label class="btn btn-secondary file-label">
+          📁 JSON / ZIP Yükle
+          <input type="file" id="fileInput" accept=".json,.zip" multiple hidden />
+        </label>
+        <button class="btn btn-accent" id="loadDemoBtn">✨ Demo Veri Yükle</button>
+        <button class="btn btn-ghost" id="clearDataBtn" title="Tarayıcıdaki kayıtlı geçmişi temizle">🗑️ Sıfırla</button>
+      </div>
+    </section>
+
+    <!-- 5 Özet Kartı -->
+    <section class="stats-grid" aria-label="Özet İstatistikler">
+      <button class="stat-card active" data-tab="followers">
+        <span class="stat-label">Beni Takip Edenler</span>
+        <strong class="stat-value" id="countFollowers">0</strong>
+        <span class="stat-hint">Toplam takipçi</span>
+      </button>
+
+      <button class="stat-card" data-tab="following">
+        <span class="stat-label">Takip Ettiklerim</span>
+        <strong class="stat-value" id="countFollowing">0</strong>
+        <span class="stat-hint">Toplam takip edilen</span>
+      </button>
+
+      <button class="stat-card card-danger" data-tab="unfollowers">
+        <span class="stat-label">Takipten Çıkanlar</span>
+        <strong class="stat-value" id="countUnfollowers">0</strong>
+        <span class="stat-hint">Önceki kayda göre</span>
+      </button>
+
+      <button class="stat-card card-warning" data-tab="notFollowingBack">
+        <span class="stat-label">Geri Takip Etmeyenler</span>
+        <strong class="stat-value" id="countNotFollowingBack">0</strong>
+        <span class="stat-hint">Takip edip takip etmeyenler</span>
+      </button>
+
+      <button class="stat-card card-info" data-tab="fans">
+        <span class="stat-label">Takip Etmediklerim</span>
+        <strong class="stat-value" id="countFans">0</strong>
+        <span class="stat-hint">Beni takip edip etmediklerim</span>
+      </button>
+    </section>
+
+    <!-- Ana İçerik: Liste + Geçmiş Paneli -->
+    <main class="main-grid">
+      <section class="list-panel">
+        <div class="panel-header">
+          <div class="tabs" role="tablist">
+            <button class="tab-btn active" data-tab="followers">Takipçiler</button>
+            <button class="tab-btn" data-tab="following">Takip Ettiklerim</button>
+            <button class="tab-btn" data-tab="unfollowers">Takipten Çıkanlar</button>
+            <button class="tab-btn" data-tab="notFollowingBack">Geri Takip Etmeyenler</button>
+            <button class="tab-btn" data-tab="fans">Takip Etmediklerim</button>
+          </div>
+
+          <div class="toolbar">
+            <input
+              type="search"
+              id="searchInput"
+              class="search-input"
+              placeholder="Kullanıcı adı ara..."
+              aria-label="Kullanıcı adı ara"
+            />
+            <select id="sortSelect" class="select-input" aria-label="Sıralama">
+              <option value="az">A → Z</option>
+              <option value="za">Z → A</option>
+              <option value="newest">En Yeni</option>
+            </select>
+            <button class="btn btn-ghost" id="exportCsvBtn" title="Aktif listeyi CSV olarak indir">
+              ⬇️ CSV İndir
+            </button>
+          </div>
+        </div>
+
+        <div class="list-meta">
+          <span id="listTitle">Beni Takip Edenler</span>
+          <span id="listCountBadge" class="badge">0 kişi</span>
+        </div>
+
+        <ul class="user-list" id="userList">
+          <li class="empty-state">
+            Henüz veri yüklenmedi. Yukarıdan Instagram JSON/ZIP dosyanızı yükleyin veya <strong>Demo Veri Yükle</strong> butonuna tıklayın.
+          </li>
+        </ul>
+      </section>
+
+      <!-- Sağ Panel: Ping / Güncelleme Geçmişi -->
+      <aside class="history-panel">
+        <div class="history-header">
+          <h3>Güncelleme Geçmişi</h3>
+          <span class="badge" id="snapshotCountBadge">0 kayıt</span>
+        </div>
+        <p class="history-note">
+          Her 10 dakikalık kontrolde veya yeni dosya yüklediğinizde önceki kayıtla karşılaştırılır ve takipten çıkanlar otomatik tespit edilir.
+        </p>
+        <ul class="history-list" id="historyList">
+          <li class="empty-state small">Henüz kontrol kaydı yok.</li>
+        </ul>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Ayarlar Modalı -->
+  <dialog id="settingsModal" class="modal">
+    <form method="dialog" class="modal-card" id="settingsForm">
+      <div class="modal-header">
+        <h3>Veri Kaynağı &amp; 10 Dakika Ping Ayarları</h3>
+        <button type="button" class="btn-icon" id="closeSettingsBtn" aria-label="Kapat">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="syncModeSelect">Senkronizasyon Modu</label>
+          <select id="syncModeSelect" class="select-input full">
+            <option value="demo">Demo / Simülasyon Modu (Her pingde örnek değişim üretir)</option>
+            <option value="endpoint">Özel API / Endpoint Ping Modu (Kendi sunucunuzdan JSON çeker)</option>
+            <option value="manual">Sadece Manuel JSON/ZIP Yükleme (Zamanlayıcı sadece bildirim verir)</option>
+          </select>
+        </div>
+
+        <div class="form-group" id="endpointGroup">
+          <label for="endpointUrlInput">API Endpoint URL (GET JSON)</label>
+          <input
+            type="url"
+            id="endpointUrlInput"
+            class="text-input full"
+            placeholder="http://localhost:3000/api/instagram-snapshot"
+          />
+          <small class="help-text">
+            Beklenen JSON formatı: <code>{ "followers": ["kullanici1", ...], "following": ["kullanici2", ...] }</code>
+          </small>
+        </div>
+
+        <div class="form-group">
+          <label for="intervalSelect">Kontrol Aralığı (Ping Süresi)</label>
+          <select id="intervalSelect" class="select-input full">
+            <option value="600">Her 10 Dakikada Bir (Varsayılan)</option>
+            <option value="300">Her 5 Dakikada Bir</option>
+            <option value="60">Her 1 Dakikada Bir (Test için)</option>
+            <option value="15">Her 15 Saniyede Bir (Hızlı Test)</option>
+          </select>
+        </div>
+
+        <div class="info-box">
+          <strong>Not:</strong> Tarayıcı güvenlik kuralları (CORS) ve Instagram hesap güvenliği nedeniyle tarayıcı doğrudan <code>instagram.com</code>'a 10 dakikada bir istek atamaz. Özel API modunda yerel bir sunucu/eklenti bağlayabilir veya resmi JSON dışa aktarımıyla güvenle takip edebilirsiniz.
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="cancelSettingsBtn">İptal</button>
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
