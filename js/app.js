@@ -36,6 +36,9 @@ const els = {
   syncNowBtn: document.getElementById("syncNowBtn"),
   openSettingsBtn: document.getElementById("openSettingsBtn"),
   dropZone: document.getElementById("dropZone"),
+  activeUsernameBadge: document.getElementById("activeUsernameBadge"),
+  usernameInput: document.getElementById("usernameInput"),
+  connectUsernameBtn: document.getElementById("connectUsernameBtn"),
   fileInput: document.getElementById("fileInput"),
   loadDemoBtn: document.getElementById("loadDemoBtn"),
   clearDataBtn: document.getElementById("clearDataBtn"),
@@ -116,6 +119,14 @@ function getFilteredUsers(lists) {
 }
 
 function render() {
+  if (settings.username) {
+    els.activeUsernameBadge.textContent = `@${settings.username}`;
+    els.activeUsernameBadge.hidden = false;
+    els.usernameInput.value = settings.username;
+  } else {
+    els.activeUsernameBadge.hidden = true;
+  }
+
   const lists = getComputedLists();
 
   // Sayaçlar
@@ -221,10 +232,10 @@ async function runSync(isManualTrigger = false) {
 
   try {
     if (settings.syncMode === "endpoint") {
-      const data = await fetchFromEndpoint(settings.endpointUrl);
+      const data = await fetchFromEndpoint(settings.endpointUrl, settings.username);
       updateSnapshotAndRender({
         ...data,
-        sourceLabel: "API Ping",
+        sourceLabel: settings.username ? `API Ping (@${settings.username})` : "API Ping",
       });
     } else if (settings.syncMode === "demo") {
       const data = simulateDemoPing(appState);
@@ -290,6 +301,25 @@ els.loadDemoBtn.addEventListener("click", () => {
   const demo = createInitialDemoData();
   updateSnapshotAndRender({ ...demo, sourceLabel: "Demo Başlangıç" });
   scheduler.reset();
+});
+
+els.connectUsernameBtn.addEventListener("click", () => {
+  const raw = els.usernameInput.value.trim().replace(/^@/, "");
+  if (!raw) {
+    showToast("Lütfen geçerli bir Instagram kullanıcı adı yazın.");
+    return;
+  }
+  settings = { ...settings, username: raw };
+  saveSettings(settings);
+  render();
+
+  if (settings.syncMode === "endpoint" && settings.endpointUrl) {
+    runSync(true);
+  } else {
+    showToast(
+      `@${raw} kaydedildi. Not: Instagram tarayıcıdan doğrudan kullanıcı adıyla liste çekmeye izin vermez; ZIP/JSON yükleyebilir veya Ayarlar'dan kendi yerel API'nizi bağlayabilirsiniz.`
+    );
+  }
 });
 
 els.clearDataBtn.addEventListener("click", () => {

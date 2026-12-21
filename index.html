@@ -42,10 +42,29 @@
     <!-- Veri Yükleme / Kaynak Alanı -->
     <section class="source-banner" id="dropZone">
       <div class="source-info">
-        <h2>Veri Kaynağı</h2>
+        <h2>Hesap &amp; Veri Kaynağı <span id="activeUsernameBadge" class="badge" hidden></span></h2>
         <p id="activeSourceDesc">
           Instagram <strong>Verilerini İndir</strong> (<code>.zip</code> veya <code>followers_1.json</code> + <code>following.json</code>) dosyalarını buraya sürükleyin ya da demo ile hemen test edin.
         </p>
+        <div class="username-bar">
+          <input
+            type="text"
+            id="usernameInput"
+            class="text-input"
+            placeholder="Instagram kullanıcı adınız (örn: deliiix)"
+            aria-label="Instagram kullanıcı adı"
+          />
+          <button class="btn btn-primary" id="connectUsernameBtn">🔗 Kullanıcı Adını Kaydet</button>
+          <a
+            class="btn btn-ghost"
+            href="https://accountscenter.instagram.com/info_and_permissions/dyi/"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Instagram resmi veri indirme sayfasını aç"
+          >
+            📥 Instagram'dan Veri İndir ↗
+          </a>
+        </div>
       </div>
       <div class="source-actions">
         <label class="btn btn-secondary file-label">

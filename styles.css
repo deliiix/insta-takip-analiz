@@ -223,6 +223,18 @@ body {
   color: #e2e8f0;
 }
 
+.username-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.username-bar .text-input {
+  min-width: 230px;
+}
+
 .source-actions {
   display: flex;
   flex-wrap: wrap;

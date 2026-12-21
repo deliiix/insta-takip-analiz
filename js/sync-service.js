@@ -5,6 +5,7 @@ const STATE_KEY = "instatakip_state_v1";
 const SETTINGS_KEY = "instatakip_settings_v1";
 
 export const DEFAULT_SETTINGS = {
+  username: "",
   syncMode: "demo", // 'demo' | 'endpoint' | 'manual'
   endpointUrl: "",
   intervalSeconds: 600, // 10 dakika
@@ -171,16 +172,21 @@ export function simulateDemoPing(currentState) {
   return { followers, following };
 }
 
-export async function fetchFromEndpoint(endpointUrl) {
+export async function fetchFromEndpoint(endpointUrl, username = "") {
   if (!endpointUrl) {
     throw new Error("Özel API Endpoint URL adresi tanımlı değil.");
+  }
+
+  const url = new URL(endpointUrl);
+  if (username) {
+    url.searchParams.set("username", username);
   }
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), 10000);
 
   try {
-    const res = await fetch(endpointUrl, { signal: controller.signal });
+    const res = await fetch(url.toString(), { signal: controller.signal });
     if (!res.ok) {
       throw new Error(`Sunucu hatası: HTTP ${res.status}`);
     }
